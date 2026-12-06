@@ -6,19 +6,17 @@
   const columns = 17;
   const rows = 11;
   const cellSize = 40;
-  const initialWalls = [
-    "4,1", "4,2", "4,3", "4,4", "4,5", "4,7", "4,8", "4,9",
-    "8,0", "8,1", "8,2", "8,3", "8,5", "8,6", "8,7",
-    "12,3", "12,4", "12,5", "12,6", "12,7", "12,9",
-    "6,8", "7,8", "10,2", "11,2", "14,1", "14,2", "2,7"
-  ];
-  let walls = new Set(initialWalls);
   const start = { x: 1, y: 5, direction: 1 };
+  const finish = { x: 15, y: 9 };
+  let walls = new Set();
+  let route = [];
+  let routeCells = new Set();
+  let routeIndex = 0;
   const directions = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
   const directionNames = ["north", "east", "south", "west"];
   let robot;
   let running = false;
-  let preferLeft = true;
+  let finished = false;
   let timer = null;
   let interval = 640;
 
@@ -37,24 +35,39 @@
   }
 
   function tick() {
-    const sensors = sense();
-    const action = RobotNavigation.decideAction(sensors.left, sensors.front, sensors.right, preferLeft);
-    if (sensors.front && !sensors.left && !sensors.right) preferLeft = !preferLeft;
+    if (finished) return;
 
-    if (action === "forward") {
-      const forward = directions[robot.direction];
-      robot.x += forward.x;
-      robot.y += forward.y;
-    } else if (action === "turn-left") {
-      robot.direction = (robot.direction + 3) % 4;
-    } else if (action === "turn-right") {
-      robot.direction = (robot.direction + 1) % 4;
+    const next = route[routeIndex + 1];
+    let action = "forward";
+    if (!next) {
+      finished = true;
     } else {
-      robot.x = Math.max(0, Math.min(columns - 1, robot.x - directions[robot.direction].x));
-      robot.y = Math.max(0, Math.min(rows - 1, robot.y - directions[robot.direction].y));
+      const targetDirection = directions.findIndex(direction =>
+        robot.x + direction.x === next.x && robot.y + direction.y === next.y);
+      if (targetDirection !== robot.direction) {
+        action = RobotNavigation.turnAction(robot.direction, targetDirection);
+        robot.direction = action === "turn-left"
+          ? (robot.direction + 3) % 4
+          : (robot.direction + 1) % 4;
+      } else {
+        robot.x = next.x;
+        robot.y = next.y;
+        routeIndex += 1;
+        finished = routeIndex === route.length - 1;
+      }
     }
 
+    if (finished) setRunning(false);
     updateStatus(action, sense());
+    if (finished) {
+      const runState = document.getElementById("run-state");
+      runState.textContent = "FINISH REACHED";
+      runState.classList.add("complete");
+      document.getElementById("action").textContent = "Goal reached";
+      document.getElementById("message").textContent = "Finish reached! Reset to run again.";
+      document.getElementById("run").disabled = true;
+      document.getElementById("step").disabled = true;
+    }
     draw();
   }
 
@@ -77,6 +90,12 @@
       for (let x = 0; x < columns; x++) {
         context.fillStyle = "#19262f";
         context.fillRect(x * cellSize + 1, y * cellSize + 1, cellSize - 2, cellSize - 2);
+        if (routeCells.has(key(x, y))) {
+          context.fillStyle = "#1c3c32";
+          context.fillRect(x * cellSize + 2, y * cellSize + 2, cellSize - 4, cellSize - 4);
+          context.strokeStyle = "#2c7156";
+          context.strokeRect(x * cellSize + 4, y * cellSize + 4, cellSize - 8, cellSize - 8);
+        }
         if (walls.has(key(x, y))) {
           context.fillStyle = "#61717c";
           context.beginPath();
@@ -102,6 +121,9 @@
       context.fillRect(sensor.x * cellSize + 3, sensor.y * cellSize + 3, cellSize - 6, cellSize - 6);
     }
 
+    drawMarker(start, "#43d5a5", "S");
+    drawMarker(finish, "#f0bf65", "F");
+
     const centerX = robot.x * cellSize + cellSize / 2;
     const centerY = robot.y * cellSize + cellSize / 2;
     context.save();
@@ -122,7 +144,25 @@
     context.restore();
   }
 
+  function drawMarker(point, color, label) {
+    const centerX = point.x * cellSize + cellSize / 2;
+    const centerY = point.y * cellSize + cellSize / 2;
+    context.fillStyle = "#101820";
+    context.strokeStyle = color;
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(centerX, centerY, 12, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.fillStyle = color;
+    context.font = "bold 13px system-ui, sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(label, centerX, centerY);
+  }
+
   function setRunning(value) {
+    if (value && finished) return;
     running = value;
     clearInterval(timer);
     timer = running ? setInterval(tick, interval) : null;
@@ -130,13 +170,20 @@
     document.getElementById("run").firstChild.textContent = running ? "Ⅱ " : "▶ ";
     document.getElementById("run-state").textContent = running ? "RUNNING" : "PAUSED";
     document.getElementById("run-state").classList.toggle("running", running);
+    document.getElementById("run-state").classList.remove("complete");
   }
 
   function reset() {
+    finished = false;
+    document.getElementById("run").disabled = false;
+    document.getElementById("step").disabled = false;
     setRunning(false);
-    walls = new Set(initialWalls);
+    const maze = RobotNavigation.createMaze(start, finish, Math.random, route);
+    walls = maze.walls;
+    route = maze.route;
+    routeCells = new Set(route.map(cell => key(cell.x, cell.y)));
+    routeIndex = 0;
     robot = { x: start.x, y: start.y, direction: start.direction };
-    preferLeft = true;
     document.getElementById("action").textContent = "Ready";
     document.getElementById("message").textContent = "Start the simulation or step through one decision at a time.";
     updateSensorDisplay();
@@ -165,6 +212,8 @@
     const x = Math.floor((event.clientX - bounds.left) * canvas.width / bounds.width / cellSize);
     const y = Math.floor((event.clientY - bounds.top) * canvas.height / bounds.height / cellSize);
     if (x < 0 || y < 0 || x >= columns || y >= rows) return;
+    if ((x === start.x && y === start.y) || (x === finish.x && y === finish.y)) return;
+    if (routeCells.has(key(x, y))) return;
     if (x === robot.x && y === robot.y) return;
     const cell = key(x, y);
     if (walls.has(cell)) walls.delete(cell);

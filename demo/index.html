@@ -13,7 +13,7 @@
       <div>
         <p class="eyebrow">ARDUINO NANO + ESP32</p>
         <h1>Obstacle avoiding robot</h1>
-        <p class="intro">Watch three virtual IR sensors guide the robot around a small maze. The simulator uses the same turn / reverse decision rules as the Nano firmware.</p>
+        <p class="intro">Explore a freshly generated maze. The robot follows the highlighted solution while three virtual IR sensors show nearby walls.</p>
       </div>
       <div class="badge"><span class="live-dot"></span> HARDWARE-FREE DEMO</div>
     </header>
@@ -21,7 +21,7 @@
     <section class="layout" aria-label="Robot navigation simulator">
       <div class="world-card">
         <div class="world-heading">
-          <div><h2>Test arena</h2><p>Click an empty cell to add or remove a wall.</p></div>
+          <div><h2>Test arena</h2><p>Green S is the start; gold F is the finish. Reset generates a new maze.</p></div>
           <span id="run-state" class="run-state">PAUSED</span>
         </div>
         <canvas id="arena" width="680" height="440" aria-label="Top-down robot simulator"></canvas>
@@ -29,6 +29,9 @@
           <span><i class="legend-robot"></i>Robot</span>
           <span><i class="legend-wall"></i>Obstacle</span>
           <span><i class="legend-sensor"></i>Sensor check</span>
+          <span><i class="legend-route"></i>Route</span>
+          <span><i class="legend-start"></i>Start</span>
+          <span><i class="legend-finish"></i>Finish</span>
         </div>
       </div>
       <aside class="panel">
@@ -48,7 +51,7 @@
         <input id="speed" type="range" min="0.5" max="2" step="0.5" value="1">
         <div class="rule">
           <h3>Navigation logic</h3>
-          <p>Clear ahead → move forward. Front blocked → turn toward the open side. Boxed in → reverse. If both sides are open, alternate turns.</p>
+          <p>Reset creates a new maze and solution. Start/Pause runs it; Step advances one move. Reaching F completes the run.</p>
         </div>
         <p id="message" class="message" aria-live="polite">Start the simulation or step through one decision at a time.</p>
       </aside>

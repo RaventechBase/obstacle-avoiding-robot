@@ -42,7 +42,7 @@ The Nano starts in autonomous mode. It moves forward while the front sensor is c
 
 ## Virtual demo
 
-Open `demo/index.html` directly in a modern browser; no server, dependencies, or hardware are needed. Start/Pause runs the simulation, **Step** advances one navigation decision, **Reset** restores the starting arena, and clicking an arena cell toggles an obstacle. The three virtual IR indicators and sensor highlights show the readings used for each choice.
+Open `demo/index.html` directly in a modern browser; no server, dependencies, or hardware are needed. The green **S** marks the starting point and the gold **F** marks the finish. Each **Reset** generates a new perfect maze and a solution route. Start/Pause runs the robot through the maze, **Step** advances one move, and reaching F completes the run. The three virtual IR indicators and sensor highlights show nearby walls.
 
 ## Checks
 
