@@ -1,0 +1,7 @@
+{
+  "name": "obstacle-avoiding-robot-demo",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}
