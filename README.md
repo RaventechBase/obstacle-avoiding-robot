@@ -1,7 +1,9 @@
 # Obstacle Avoiding Robot
 
 An autonomous three-sensor obstacle-avoiding robot, with an Arduino Nano handling real-time motion and an ESP32 providing a local Wi-Fi status/control page. The repository also includes a hardware-free browser simulator.
-
+ 
+ [Open the obstacle-avoiding robot](https://raventechbase.github.io/obstacle-avoiding-robot/demo/).
+ 
 ## Hardware assumptions
 
 - Arduino Nano ATmega328P (5 V logic) for sensors and motor control.
